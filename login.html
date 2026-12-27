@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card" style="max-width: 480px;">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Antar-Jemput Pakaian</p>
+                <h1 class="title">Masuk ke Akun</h1>
+            </div>
+        </header>
+
+        <div class="role-tabs" role="tablist" aria-label="Pilih tipe akun">
+            <button type="button" class="role-tab active" data-role="user">User / Pelanggan</button>
+            <button type="button" class="role-tab" data-role="outlet">Outlet</button>
+            <button type="button" class="role-tab" data-role="mitra">Kurir</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+            <div class="field">
+                <label for="username">Email / Username</label>
+                <input type="text" id="username" placeholder="Contoh: user@godry.id" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Masukkan password" required>
+            </div>
+
+            <button type="submit" id="loginBtn" class="btn btn-primary">Masuk sebagai User</button>
+        </form>
+
+        <p id="loginMsg" class="status-msg"></p>
+
+        <div class="hint-box">
+            <strong>Akun Demo:</strong><br>
+            User: <code>user</code> / <code>1234</code> &rarr; Dashboard User<br>
+            Outlet: <code>outlet</code> / <code>1234</code> &rarr; Dashboard Outlet<br>
+            Kurir: <codde>kurir</codde> / <code>1234</code> &rarr; Dashboard Kurir
+        </div>
+    </main>
+
+    <script>
+        let selectedRole = 'user';
+        const tabs = document.querySelectorAll('.role-tab');
+        const loginBtn = document.getElementById('loginBtn');
+        const usernameEl = document.getElementById('username');
+        const passwordEl = document.getElementById('password');
+        const loginMsg = document.getElementById('loginMsg');
+
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                tabs.forEach((t) => t.classList.remove('active'));
+                tab.classList.add('active');
+                selectedRole = tab.dataset.role;
+
+                if (selectedRole === 'user') {
+                    loginBtn.className = 'btn btn-primary';
+                    loginBtn.textContent = 'Masuk sebagai User';
+                    usernameEl.placeholder = 'Contoh: user';
+                } else if (selectedRole === 'outlet'){
+                    loginBtn.className = 'btn btn-amber';
+                    loginBtn.textContent = 'Masuk sebagai Outlet';
+                    usernameEl.placeholder = 'Contoh: outlet';
+                } else if (selectedRole === 'mitra') {
+                    loginBtn.className = 'btn btn-primary';
+                    loginBtn.textContent = 'Masuk sebagai Kurir';
+                    usernameEl.placeholder = 'Contoh: Kurir';
+                }
+                loginMsg.textContent = '';
+            });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = usernameEl.value.trim().toLowerCase();
+            const pass = passwordEl.value.trim();
+
+            if (!user || !pass) {
+                loginMsg.className = 'status-msg error';
+                loginMsg.textContent = 'Username dan password wajib diisi.';
+                return;
+            }
+
+            if (selectedRole === 'user') {
+                localStorage.setItem('godry_session', JSON.stringify({ role: 'user', name: user }));
+                loginMsg.className = 'status-msg ok';
+                loginMsg.textContent = 'Login berhasil, membuka Dashboard User...';
+                window.location.href = 'dashboard.html';
+            } else if (selectedRole === 'outlet') {
+                localStorage.setItem('godry_session', JSON.stringify({ role: 'outlet', name: user }));
+                loginMsg.className = 'status-msg ok';
+                loginMsg.textContent = 'Login berhasil, membuka Dashboard Outlet...';
+                window.location.href = 'dashboard-outlet.html';
+            } else if (selectedRole === 'mitra') {
+                localStorage.setItem('godry_session', JSON.stringify({ role: 'mitra', name: user }));
+                window.location.href = 'dashboard-mitra.html';
+            }
+        });
+    </script>
+</body>
+</html>

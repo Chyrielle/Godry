@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Antar-Jemput</p>
+                <h1 class="title">Dashboard</h1>
+            </div>
+            <div class="header-actions">
+                <a href="requirements.html" class="btn btn-ghost">Kebijakan</a>
+                <button type="button" class="btn btn-danger" id="logoutBtn">Logout</button>
+            </div>
+        </header>
+
+        <section class="panel">
+            <h2 class="panel-title">Pengguna</h2>
+            <div class="info-grid">
+                <div>
+                    <span class="info-label">Nama</span>
+                    <span class="info-value">Asep Kopling</span>
+                </div>
+                <div>
+                    <span class="info-label">Lokasi</span>
+                    <span class="info-value">Denpasar, Indonesia</span>
+                </div>
+                <div>
+                    <span class="info-label">Jumlah Pesanan</span>
+                    <span id="dashOrderCount" class="info-value">5 kali</span>
+                </div>
+                <div>
+                    <span class="info-label">Outlet Terdekat</span>
+                    <span class="info-value highlight">Outlet 1 (0.5 km)</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">On Going</h2>
+            <ul id="ongoingList" class="reminder-list"></ul>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Riwayat Transaksi Terbaru</h2>
+            <ul id="historyList" class="history-list"></ul>
+        </section>
+
+
+        <a href="order.html" class="btn btn-primary">Buat Pesanan</a>
+    </main>
+
+    <script>
+        const ongoingKey = 'godry_ongoing';
+        const historyKey = 'godry_history';
+
+        const rupiah = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0
+        });
+
+        const defaultOngoing = [
+            { id: 'og-1', customer: 'Pesanan 1', outlet: 'Outlet 1', weight: 3, distance: 2, fee: 8000, status: 'courier' },
+            { id: 'og-2', customer: 'Pesanan 2', outlet: 'Outlet 2', weight: 4, distance: 3, fee: 8000, status: 'processing' },
+            { id: 'og-3', customer: 'Pesanan 3', outlet: 'Outlet 1', weight: 2, distance: 1.5, fee: 8000, status: 'arrived' }
+        ];
+
+        const defaultHistory = [
+            { id: 'tx-seed', outlet: 'Outlet 1', weight: 1, distance: 1, fee: 8000, note: 'Selesai' }
+        ];
+
+        function readJson(key, fallback) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(parsed) ? parsed : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        let ongoingItems = readJson(ongoingKey, defaultOngoing);
+        let historyItems = readJson(historyKey, defaultHistory);
+
+        const rawOrder = localStorage.getItem('godry_order');
+        if (rawOrder) {
+            try {
+                const order = JSON.parse(rawOrder);
+                const orderId = order.id || `ord-${order.outletLabel || 'o1'}-${order.weight ?? 3}-${order.distance ?? 2}-${order.totalOngkir ?? 8000}`;
+                const alreadyInOngoing = ongoingItems.some((item) => item.id === orderId);
+                const alreadyInHistory = historyItems.some((item) => item.id === orderId);
+
+                if (!alreadyInOngoing && !alreadyInHistory) {
+                    const rawFee = Number(order.totalOngkir);
+                    ongoingItems.unshift({
+                        id: orderId,
+                        customer: 'Pesanan Baru',
+                        outlet: order.outletLabel || 'Outlet 1',
+                        weight: order.weight ?? 3,
+                        distance: order.distance ?? 2,
+                        fee: Number.isFinite(rawFee) ? rawFee : 8000,
+                        status: 'courier'
+                    });
+                    localStorage.setItem(ongoingKey, JSON.stringify(ongoingItems));
+                }
+            } catch (_) {}
+        }
+
+        function renderStatusBadge(status, id) {
+            if (status === 'courier') {
+                return `<span class="pill-courier">Kurir dalam perjalanan</span>`;
+            }
+            if (status === 'processing') {
+                return `<span class="pill-process">Sedang diproses</span>`;
+            }
+            return `<button type="button" class="btn-arrive" data-arrive="${id}">Pesanan sampai</button>`;
+        }
+
+        function renderDashboardLists() {
+            const ongoingEl = document.getElementById('ongoingList');
+            const historyEl = document.getElementById('historyList');
+            const countEl = document.getElementById('dashOrderCount');
+
+            if (countEl) {
+                countEl.textContent = `${historyItems.length + ongoingItems.length} kali`;
+            }
+
+            if (ongoingItems.length === 0) {
+                ongoingEl.innerHTML = `
+                    <li class="history-item">
+                        <span style="color:var(--text-muted);">Tidak ada pesanan yang sedang berjalan.</span>
+                    </li>
+                `;
+            } else {
+                ongoingEl.innerHTML = ongoingItems.map((item) => `
+                    <li class="reminder-item">
+                        <div>
+                            <strong>${escapeHtml(item.customer)}</strong> &bull;
+                            <span style="color:var(--text-muted);">${escapeHtml(item.outlet)} &bull; ${escapeHtml(item.weight)} kg &bull; ${escapeHtml(item.distance)} km</span>
+                        </div>
+                        ${renderStatusBadge(item.status, item.id)}
+                    </li>
+                `).join('');
+            }
+
+            if (historyItems.length === 0) {
+                historyEl.innerHTML = `
+                    <li class="history-item">
+                        <span style="color:var(--text-muted);">Belum ada riwayat transaksi.</span>
+                    </li>
+                `;
+            } else {
+                historyEl.innerHTML = historyItems.slice(0, 5).map((item) => `
+                    <li class="history-item">
+                        <span>${escapeHtml(item.outlet)} &bull; ${escapeHtml(item.weight)} kg &bull; ${escapeHtml(item.distance)} km</span>
+                        <strong style="color:#34d399;">${rupiah.format(Number(item.fee) || 8000)}</strong>
+                    </li>
+                `).join('');
+            }
+
+            document.querySelectorAll('[data-arrive]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.dataset.arrive;
+                    const idx = ongoingItems.findIndex((item) => item.id === targetId);
+                    if (idx === -1) return;
+
+                    const [completed] = ongoingItems.splice(idx, 1);
+                    historyItems.unshift({
+                        id: completed.id,
+                        outlet: completed.outlet,
+                        weight: completed.weight,
+                        distance: completed.distance,
+                        fee: completed.fee,
+                        note: 'Selesai'
+                    });
+
+                    localStorage.setItem(ongoingKey, JSON.stringify(ongoingItems));
+                    localStorage.setItem(historyKey, JSON.stringify(historyItems));
+
+                    if (typeof showToast === 'function') {
+                        showToast(`Pesanan ${completed.customer} dipindahkan ke riwayat.`);
+                    }
+                    renderDashboardLists();
+                });
+            });
+        }
+
+        renderDashboardLists();
+    </script>
+</body>
+</html>

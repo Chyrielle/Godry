@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Order</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry</p>
+                <h1 class="title">Buat Pesanan</h1>
+            </div>
+            <a href="dashboard.html" class="btn btn-ghost">Kembali</a>
+        </header>
+
+        <form id="orderForm" novalidate>
+            <div class="field">
+                <label for="outlet">Pilih Outlet</label>
+                <select id="outlet" name="outlet">
+                    <option value="outlet1">Outlet 1 (Maks. 5 km)</option>
+                    <option value="outlet2">Outlet 2 (Maks. 10 km)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="service">Jenis Layanan</label>
+                <select id="service" name="service">
+                    <option value="kg">Kiloan (Tarif antar-jemput Rp8.000)</option>
+                    <option value="satuan">Satuan (Tarif antar-jemput Rp8.000)</option>
+                </select>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="weight">Bobot Pakaian (kg)</label>
+                    <input type="number" id="weight" name="weight" placeholder="Min. 1 kg" min="1" step="0.1" required>
+                </div>
+
+                <div class="field">
+                    <label for="distance">Jarak (km)</label>
+                    <input type="number" id="distance" name="distance" placeholder="1 - 5 km" min="1" max="5" step="0.1" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-amber">Submit Pesanan</button>
+        </form>
+
+        <p id="result" class="status-msg"></p>
+    </main>
+
+    <script src="order.js"></script>
+</body>
+</html>

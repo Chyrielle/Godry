@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Kebijakan &amp; Persyaratan</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Antar-Jemput Pakaian</p>
+                <h1 class="title">Kebijakan &amp; Persyaratan</h1>
+            </div>
+        </header>
+
+        <section class="panel">
+            <h2 class="panel-title">Apa Saja yang Diterima</h2>
+            <div class="tag-grid" style="margin-bottom: 12px;">
+                <span class="tag-ok">Pakaian Harian</span>
+                <span class="tag-ok">Kaos &amp; Kemeja</span>
+                <span class="tag-ok">Celana &amp; Jaket</span>
+                <span class="tag-ok">Sprei &amp; Sarung Bantal</span>
+                <span class="tag-ok">Handuk</span>
+            </div>
+            <div class="tag-grid">
+                <span class="tag-no">Sepatu / Alas Kaki</span>
+                <span class="tag-no">Barang Elektronik</span>
+                <span class="tag-no">Benda Tajam / Berbahaya</span>
+                <span class="tag-no">Limbah / Kain Berjamur Parah</span>
+            </div>
+        </section>
+
+        <section class="promo-panel">
+            <h2 class="panel-title">Ketentuan Ongkir</h2>
+            <p>
+                Tarif tetap antar-jemput Rp8.000 (sudah termasuk antar-jemput, ditanggung pelanggan).
+                Tidak ada gratis ongkir.
+            </p>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Kebijakan Layanan &amp; Mitra</h2>
+            <ul class="policy-list">
+                <li><strong>Fokus Layanan:</strong> Antar-jemput pakaian berbasis aplikasi dengan alur cepat seperti layanan on-demand.</li>
+                <li><strong>Sistem Outlet:</strong> Dilengkapi kasir sederhana, riwayat transaksi tercatat, serta reminder status (siapa yang sudah dan belum selesai).</li>
+                <li><strong>Kurir Mitra:</strong> Pengiriman mengandalkan mitra kurir; penghasilan kurir murni 100% dari ongkir tanpa potongan komisi.</li>
+                <li><strong>Komisi Platform:</strong> Pengambilan komisi layanan/outlet sebesar 10% saja.</li>
+                <li><strong>Penyederhanaan Operasional:</strong> Fitur pelatihan maupun sertifikasi ditiadakan agar fokus tetap pada pemasaran dan pelayanan antar-jemput.</li>
+                <li><strong>Batas Pemesanan Awal:</strong> Minimal berat 1 kg, jarak minimal 1 km, Outlet 1 maks. 5 km, dan Outlet 2 maks. 10 km.</li>
+            </ul>
+        </section>
+
+        <button type="button" id="backDashboardBtn" class="btn btn-primary">
+            Kembali
+        </button>
+    </main>
+    <script>
+        (function () {
+            const backBtn = document.getElementById('backDashboardBtn');
+            const params = new URLSearchParams(window.location.search);
+            const fromParam = (params.get('from') || '').toLowerCase();
+
+            const roleTargets = {
+                outlet: 'dashboard-outlet.html',
+                mitra: 'dashboard-mitra.html',
+                user: 'dashboard.html'
+            };
+
+            let target = roleTargets[fromParam];
+
+            if (!target) {
+                try {
+                    const session = JSON.parse(localStorage.getItem('godry_session') || 'null');
+                    const role = (session && session.role || '').toLowerCase();
+                    target = roleTargets[role] || 'dashboard.html';
+                } catch (_) {
+                    target = 'dashboard.html';
+                }
+            }
+
+            backBtn.addEventListener('click', () => {
+                window.location.href = target;
+            });
+        })();
+    </script>
+</body>
+</html>

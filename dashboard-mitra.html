@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Dashboard Mitra</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Mode Mitra Kurir</p>
+                <h1 class="title">Dashboard Kurir</h1>
+            </div>
+            <button type="button" class="btn btn-danger" id="logoutBtn">Logout</button>
+        </header>
+
+        <section class="kpi-grid" aria-label="Ringkasan pendapatan Kurir">
+            <div class="kpi-box">
+                <span class="kpi-label">Pendapatan Ongkir</span>
+                <span id="mitraIncome" class="kpi-val">Rp0</span>
+            </div>
+            <div class="kpi-box">
+                <span class="kpi-label">Potongan Komisi</span>
+                <span class="kpi-val">0%</span>
+            </div>
+            <div class="kpi-box">
+                <span class="kpi-label">Order Tersedia</span>
+                <span id="mitraAvailable" class="kpi-val">3</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Profil Kurir</h2>
+            <div class="info-grid">
+                <div>
+                    <span class="info-label">Nama Kurir</span>
+                    <span class="info-value">Mr. Ironi</span>
+                </div>
+                <div>
+                    <span class="info-label">Area Operasi</span>
+                    <span class="info-value">Denpasar</span>
+                </div>
+                <div>
+                    <span class="info-label">Tarif Ongkir</span>
+                    <span class="info-value">Rp8.000</span>
+                </div>
+                <div>
+                    <span class="info-label">Status</span>
+                    <span class="info-value highlight">Siap Terima Order</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Daftar Orderan Antar &amp; Jemput</h2>
+            <ul id="jobList" class="history-list"></ul>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Orderan yang Diambil</h2>
+            <ul id="takenList" class="history-list">
+                <li class="history-item">
+                    <span style="color:var(--text-muted);">Belum ada orderan yang diambil.</span>
+                </li>
+            </ul>
+        </section>
+
+        <a href="requirements.html" class="btn btn-ghost" style="width: 100%; padding: 14px 16px;">Lihat Kebijakan &amp; Tarif</a>
+    </main>
+
+    <script>
+        const jobsKey = 'godry_mitra_jobs';
+        const rupiah = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0
+        });
+
+        const flatFee = 8000;
+        const defaultJobs = [
+            { id: 'j1', type: 'jemput', customer: 'Rina W.', outlet: 'Outlet 1', distance: 2, weight: 3, fee: flatFee, status: 'available' },
+            { id: 'j2', type: 'antar', customer: 'Budi S.', outlet: 'Outlet 2', distance: 3, weight: 4, fee: flatFee, status: 'available' },
+            { id: 'j3', type: 'jemput', customer: 'Sari M.', outlet: 'Outlet 1', distance: 1.5, weight: 2, fee: flatFee, status: 'available' }
+        ];
+
+        let jobs = defaultJobs;
+        try {
+            const saved = JSON.parse(localStorage.getItem(jobsKey));
+            if (Array.isArray(saved) && saved.length > 0) jobs = saved;
+        } catch (_) {}
+
+        // Masukkan order terbaru dari user ke antrian mitra jika belum ada
+        const rawOrder = localStorage.getItem('godry_order');
+        if (rawOrder) {
+            try {
+                const order = JSON.parse(rawOrder);
+                const exists = jobs.some((j) => j.id === 'user-latest');
+                if (!exists) {
+                    const dist = Number(order.distance ?? 2);
+                    jobs.unshift({
+                        id: 'user-latest',
+                        type: 'jemput',
+                        customer: 'Pelanggan Baru',
+                        outlet: order.outletLabel || 'Outlet 1',
+                        distance: dist,
+                        weight: order.weight ?? 3,
+                        fee: Math.round(dist * 2000),
+                        status: 'available'
+                    });
+                }
+            } catch (_) {}
+        }
+
+        function saveAndRender() {
+            localStorage.setItem(jobsKey, JSON.stringify(jobs));
+
+            const jobListEl = document.getElementById('jobList');
+            const takenListEl = document.getElementById('takenList');
+            const availableJobs = jobs.filter((j) => j.status === 'available');
+            const activeJobs = jobs.filter((j) => j.status === 'taken' || j.status === 'done');
+
+            const income = jobs
+                .filter((j) => j.status === 'done')
+                .reduce((sum, j) => sum + Number(j.fee || 0), 0);
+
+            document.getElementById('mitraAvailable').textContent = String(availableJobs.length);
+            document.getElementById('mitraIncome').textContent = rupiah.format(income);
+
+            if (availableJobs.length === 0) {
+                jobListEl.innerHTML = `<li class="history-item"><span style="color:var(--text-muted);">Semua orderan sudah diambil.</span></li>`;
+            } else {
+                jobListEl.innerHTML = availableJobs.map((j) => `
+                    <li class="history-item">
+                        <div>
+                            <span class="${j.type === 'jemput' ? 'pill-type-jemput' : 'pill-type-antar'}">${j.type}</span>
+                            <strong>${j.customer}</strong><br>
+                            <span style="color:var(--text-muted); font-size:12px;">
+                                ${j.outlet} &bull; ${j.weight} kg &bull; ${j.distance} km &bull; ${rupiah.format(j.fee)}
+                            </span>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-mini" style="width:auto; padding:8px 12px;" data-take="${j.id}">
+                            Ambil
+                        </button>
+                    </li>
+                `).join('');
+            }
+
+            if (activeJobs.length === 0) {
+                takenListEl.innerHTML = `<li class="history-item"><span style="color:var(--text-muted);">Belum ada orderan yang diambil.</span></li>`;
+            } else {
+                takenListEl.innerHTML = activeJobs.map((j) => `
+                    <li class="history-item">
+                        <div>
+                            <span class="${j.type === 'jemput' ? 'pill-type-jemput' : 'pill-type-antar'}">${j.type}</span>
+                            <strong>${j.customer}</strong><br>
+                            <span style="color:var(--text-muted); font-size:12px;">
+                                ${j.outlet} &bull; ${j.distance} km &bull; ${rupiah.format(j.fee)}
+                            </span>
+                        </div>
+                        <div class="job-actions">
+                            ${j.status === 'done'
+                                ? `<span class="pill-done">Selesai</span>`
+                                : `<button type="button" class="btn btn-amber btn-mini" style="width:auto; padding:8px 12px;" data-done="${j.id}">Selesaikan</button>`
+                            }
+                        </div>
+                    </li>
+                `).join('');
+            }
+
+            document.querySelectorAll('[data-take]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const job = jobs.find((j) => j.id === btn.dataset.take);
+                    if (job) {
+                        job.status = 'taken';
+                        saveAndRender();
+                    }
+                });
+            });
+
+            document.querySelectorAll('[data-done]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const job = jobs.find((j) => j.id === btn.dataset.done);
+                    if (job) {
+                        job.status = 'done';
+                        saveAndRender();
+                    }
+                });
+            });
+        }
+
+        saveAndRender();
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('godry_session');
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>

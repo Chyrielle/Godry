@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Transaction</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <span class="badge">Pemesanan Berhasil</span>
+                <h1 class="title">Detail Transaksi</h1>
+            </div>
+            <a href="order.html" class="btn btn-ghost">Pesan Lagi</a>
+        </header>
+
+        <section class="panel">
+            <div class="info-grid">
+                <div class="total-row">
+                    <span class="info-label" style="margin:0;">Ongkir Kurir (100% Mitra)</span>
+                    <span id="txOngkir" class="total-amount">Rp4.000</span>
+                </div>
+                <div>
+                    <span class="info-label">Outlet</span>
+                    <span id="txOutlet" class="info-value">Outlet 1</span>
+                </div>
+                <div>
+                    <span class="info-label">Layanan</span>
+                    <span id="txService" class="info-value">Kiloan (Rp2.000/km)</span>
+                </div>
+                <div>
+                    <span class="info-label">Bobot</span>
+                    <span id="txWeight" class="info-value">3 kg</span>
+                </div>
+                <div>
+                    <span class="info-label">Jarak</span>
+                    <span id="txDistance" class="info-value">2 km</span>
+                </div>
+                <div class="total-row">
+                    <span class="info-label" style="margin:0;">Estimasi Ongkir</span>
+                    <span id="txOngkir" class="total-amount">Rp4.000</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="map-wrap map-dummy" role="img" aria-label="Ilustrasi peta rute kurir GoDry">
+            <svg viewBox="0 0 600 310" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1d2f42" stroke-width="1" />
+                    </pattern>
+                    <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#22d3ee" />
+                        <stop offset="100%" stop-color="#f59e0b" />
+                    </linearGradient>
+                </defs>
+
+                <rect width="600" height="310" fill="#0f1b29" />
+                <rect width="600" height="310" fill="url(#grid)" />
+
+                <!-- Blok kota dummy -->
+                <rect x="40" y="34" width="130" height="72" rx="8" fill="#17283b" />
+                <rect x="210" y="34" width="160" height="58" rx="8" fill="#162638" />
+                <rect x="410" y="42" width="145" height="82" rx="8" fill="#17283b" />
+                <rect x="65" y="155" width="120" height="88" rx="8" fill="#162638" />
+                <rect x="385" y="160" width="165" height="76" rx="8" fill="#17283b" />
+
+                <!-- Jalan utama -->
+                <path d="M 0 122 L 600 122" stroke="#283d54" stroke-width="10" />
+                <path d="M 215 0 L 215 310" stroke="#283d54" stroke-width="10" />
+                <path d="M 445 0 L 445 310" stroke="#283d54" stroke-width="8" />
+
+                <!-- Rute kurir -->
+                <path d="M 110 218 L 215 218 L 215 122 L 445 122 L 492 86"
+                      fill="none" stroke="url(#routeGrad)" stroke-width="5"
+                      stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" />
+
+                <!-- Titik jemput (user) -->
+                <circle cx="110" cy="218" r="14" fill="rgba(34, 211, 238, 0.22)" />
+                <circle cx="110" cy="218" r="7" fill="#22d3ee" stroke="#0d1117" stroke-width="2" />
+                <text x="110" y="246" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="sans-serif">Lokasi Kamu</text>
+
+                <!-- Titik kurir -->
+                <circle cx="330" cy="122" r="15" fill="rgba(52, 211, 153, 0.25)" />
+                <circle cx="330" cy="122" r="7" fill="#34d399" stroke="#0d1117" stroke-width="2" />
+                <text x="330" y="104" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="sans-serif">Kurir</text>
+
+                <!-- Titik outlet -->
+                <circle cx="492" cy="86" r="14" fill="rgba(245, 158, 11, 0.25)" />
+                <circle cx="492" cy="86" r="7" fill="#f59e0b" stroke="#0d1117" stroke-width="2" />
+                <text id="mapOutletLabel" x="492" y="64" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700" font-family="sans-serif">Outlet 1</text>
+            </svg>
+
+            <div class="map-hud">
+                <span>Kurir menuju <strong id="mapHudTarget">Outlet 1</strong> (<span id="mapHudDistance">2 km</span>)</span>
+                <span class="map-pill">Estimasi 12 mnt</span>
+            </div>
+        </div>
+
+        <a href="dashboard.html" class="btn btn-primary">Balik ke dahsboard</a>
+    </main>
+
+    <script>
+        const raw = localStorage.getItem('godry_order');
+        if (raw) {
+            try {
+                const order = JSON.parse(raw);
+                const rupiah = new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    maximumFractionDigits: 0
+                });
+            const outletLabel = order.outletLabel || 'Outlet 1';
+            const distance = order.distance ?? 2;
+            const rawFee = Number(order.totalOngkir);
+            const safeFee = Number.isFinite(rawFee) ? rawFee : 8000;
+
+            document.getElementById('txOutlet').textContent = outletLabel;
+            document.getElementById('txService').textContent = order.serviceLabel || 'Kiloan';
+            document.getElementById('txWeight').textContent = `${order.weight ?? 3} kg`;
+            document.getElementById('txDistance').textContent = `${distance} km`;
+            document.getElementById('txOngkir').textContent = rupiah.format(safeFee);
+
+            document.getElementById('mapOutletLabel').textContent = outletLabel;
+            document.getElementById('mapHudTarget').textContent = outletLabel;
+            document.getElementById('mapHudDistance').textContent = `${distance} km`;
+            } catch (_) {}
+        }
+        function showToast(message) {
+            let container = document.querySelector('.toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<span class="toast-dot"></span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.add('show'));
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 240);
+            }, 2200);
+        }
+    </script>
+</body>
+</html>

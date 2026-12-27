@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Daftar Pesanan Outlet</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Outlet 1</p>
+                <h1 class="title">Daftar Pesanan Masuk</h1>
+            </div>
+            <a href="dashboard-outlet.html" class="btn btn-ghost">Kembali</a>
+        </header>
+
+        <section class="panel">
+            <h2 class="panel-title">Antrian &amp; Status</h2>
+            <ul id="incomingOrders" class="history-list">
+                <li class="history-item">
+                    <div>
+                        <strong>Rina W.</strong><br>
+                        <span style="color:var(--text-muted); font-size:12px;">Kiloan &bull; 3 kg &bull; 2 km &bull; Rp4.000 ongkir</span>
+                    </div>
+                    <span class="pill-pending">Belum</span>
+                </li>
+                <li class="history-item">
+                    <div>
+                        <strong>Budi S.</strong><br>
+                        <span style="color:var(--text-muted); font-size:12px;">Satuan &bull; 4 kg &bull; 1.5 km &bull; Gratis ongkir</span>
+                    </div>
+                    <span class="pill-done">Selesai</span>
+                </li>
+            </ul>
+        </section>
+
+        <a href="dashboard-outlet.html" class="btn btn-primary">Kembali ke Dashboard Outlet</a>
+    </main>
+
+    <script>
+        const rawOrder = localStorage.getItem('godry_order');
+        if (rawOrder) {
+            try {
+                const order = JSON.parse(rawOrder);
+                const rupiah = new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    maximumFractionDigits: 0
+                });
+                const rawFee = Number(order.totalOngkir);
+                const ongkirText = `${rupiah.format(Number.isFinite(rawFee) ? rawFee : 8000)} ongkir`;
+
+                const list = document.getElementById('incomingOrders');
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `
+                    <div>
+                        <strong>Pesanan Terbaru (User)</strong><br>
+                        <span style="color:var(--text-muted); font-size:12px;">
+                            ${order.serviceLabel || 'Kiloan'} &bull; ${order.weight ?? 3} kg &bull; ${order.distance ?? 2} km &bull; ${ongkirText}
+                        </span>
+                    </div>
+                    <span class="pill-pending">Baru</span>
+                `;
+                list.prepend(li);
+            } catch (_) {}
+        }
+    </script>
+</body>
+</html>

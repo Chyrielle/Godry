@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoDry - Dashboard Outlet</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-card">
+        <header class="card-header">
+            <div>
+                <p class="eyebrow">GoDry &bull; Mode Outlet</p>
+                <h1 class="title">Dashboard Outlet</h1>
+            </div>
+            <button type="button" class="btn btn-danger" id="logoutBtn">Logout</button>
+        </header>
+
+        <section class="kpi-grid" aria-label="Ringkasan kasir outlet">
+            <div class="kpi-box">
+                <span class="kpi-label">Komisi Platform</span>
+                <span class="kpi-val">10%</span>
+            </div>
+            <div class="kpi-box">
+                <span class="kpi-label">Ongkir Mitra</span>
+                <span class="kpi-val">100%</span>
+            </div>
+            <div class="kpi-box">
+                <span class="kpi-label">Pesanan Aktif</span>
+                <span id="outletActiveCount" class="kpi-val">2</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Profil Outlet</h2>
+            <div class="info-grid">
+                <div>
+                    <span class="info-label">Nama Outlet</span>
+                    <span class="info-value">Outlet 1</span>
+                </div>
+                <div>
+                    <span class="info-label">Lokasi</span>
+                    <span class="info-value">Denpasar, Indonesia</span>
+                </div>
+                <div>
+                    <span class="info-label">Jarak Layanan Maks.</span>
+                    <span class="info-value">5 km</span>
+                </div>
+                <div>
+                    <span class="info-label">Status Operasional</span>
+                    <span class="info-value highlight">Buka</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Reminder Outlet (Sudah vs Belum)</h2>
+            <ul id="reminderList" class="reminder-list">
+                <li class="reminder-item">
+                    <div>
+                        <strong>Rina W.</strong> &bull; <span style="color:var(--text-muted);">3 kg &bull; Kiloan</span>
+                    </div>
+                    <button type="button" class="btn pill-pending btn-mini" data-toggle="0">Belum Selesai</button>
+                </li>
+                <li class="reminder-item">
+                    <div>
+                        <strong>Budi S.</strong> &bull; <span style="color:var(--text-muted);">4 kg &bull; Satuan</span>
+                    </div>
+                    <button type="button" class="btn pill-done btn-mini" data-toggle="1">Sudah Selesai</button>
+                </li>
+                <li class="reminder-item">
+                    <div>
+                        <strong>Sari M.</strong> &bull; <span style="color:var(--text-muted);">2 kg &bull; Kiloan</span>
+                    </div>
+                    <button type="button" class="btn pill-pending btn-mini" data-toggle="2">Belum Selesai</button>
+                </li>
+            </ul>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Riwayat Transaksi Terbaru</h2>
+            <ul id="historyList" class="history-list">
+                <li class="history-item">
+                    <span>Outlet 1 &bull; 3 kg &bull; 2 km</span>
+                    <strong style="color:#fde047;">Rp4.000</strong>
+                </li>
+            </ul>
+        </section>
+
+        <div class="action-row">
+            <a href="requirements.html" class="btn btn-ghost" style="padding: 14px 16px;">Kebijakan</a>
+            <a href="outlet-orders.html" class="btn btn-amber">Lihat Pesanan</a>
+        </div>
+    </main>
+
+    <script>
+        const reminderKey = 'godry_reminders';
+        const defaultReminders = [false, true, false];
+        let states = defaultReminders;
+        try {
+            const saved = JSON.parse(localStorage.getItem(reminderKey));
+            if (Array.isArray(saved) && saved.length === 3) states = saved;
+        } catch (_) {}
+
+        const buttons = document.querySelectorAll('#reminderList [data-toggle]');
+        const activeCountEl = document.getElementById('outletActiveCount');
+
+        function paintReminders() {
+            let pendingCount = 0;
+            buttons.forEach((btn) => {
+                const idx = Number(btn.dataset.toggle);
+                const done = Boolean(states[idx]);
+                if (!done) pendingCount++;
+                btn.className = `btn btn-mini ${done ? 'pill-done' : 'pill-pending'}`;
+                btn.textContent = done ? 'Sudah Selesai' : 'Belum Selesai';
+            });
+            activeCountEl.textContent = String(pendingCount);
+        }
+        paintReminders();
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.toggle);
+                states[idx] = !states[idx];
+                localStorage.setItem(reminderKey, JSON.stringify(states));
+                paintReminders();
+            });
+        });
+
+        const rawOrder = localStorage.getItem('godry_order');
+        if (rawOrder) {
+            try {
+                const order = JSON.parse(rawOrder);
+                const rupiah = new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    maximumFractionDigits: 0
+                });
+                const ongkirText = order.freeShippingEligible
+                    ? 'GRATIS'
+                    : rupiah.format(order.totalOngkir ?? 4000);
+                document.getElementById('historyList').innerHTML = `
+                    <li class="history-item">
+                        <span>${order.outletLabel || 'Outlet 1'} &bull; ${order.weight ?? 3} kg &bull; ${order.distance ?? 2} km</span>
+                        <strong style="color:#34d399;">${ongkirText}</strong>
+                    </li>
+                `;
+            } catch (_) {}
+        }
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('godry_session');
+        window.location.href = 'login.html';
+    });
+    </script>
+</body>
+</html>
